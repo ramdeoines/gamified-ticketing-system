@@ -1,0 +1,154 @@
+{% extends "tickets/base.html" %}
+{% block title %}{{ ticket.title }}{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'queue' %}">← Back to queue</a></p>
+
+<h1>{{ ticket.title }}</h1>
+<p>
+  <span class="badge p{{ ticket.priority }}">{{ ticket.get_priority_display }}</span>
+  <span class="badge s-{{ ticket.status }}">{{ ticket.get_status_display }}</span>
+</p>
+{% if ticket.description %}<p>{{ ticket.description|linebreaksbr }}</p>{% endif %}
+
+<div class="card facts">
+  <div><small>Created</small>{{ ticket.created_at|date:"d M H:i" }}</div>
+  <div><small>Started</small>{{ ticket.started_at|date:"d M H:i"|default:"—" }}</div>
+  <div>
+    <small>Deadline</small>
+    {% if ticket.status == "on_hold" %}
+      Paused
+    {% elif ticket.status == "closed" or ticket.status == "resolved" %}
+      {{ ticket.deadline|date:"d M H:i" }}
+    {% elif ticket.deadline < now %}
+      <span class="overdue">Overdue by {{ ticket.deadline|timesince }}</span>
+    {% else %}
+      {{ ticket.deadline|date:"d M H:i" }} ({{ ticket.deadline|timeuntil }} left)
+    {% endif %}
+  </div>
+  <div><small>Extensions used</small>{{ ticket.extension_count }} / {{ max_extensions }}</div>
+</div>
+
+{% if ticket.status == "on_hold" %}
+<p class="card">
+  On hold: <strong>{{ ticket.get_hold_reason_display }}</strong>.
+  Follow up by {{ ticket.hold_until|date:"d M H:i" }}
+  {% if ticket.hold_until < now %}<span class="overdue">(follow-up due)</span>{% endif %}
+</p>
+{% endif %}
+
+{% if ticket.status == "closed" %}
+<p class="card">Closed with <strong>{{ ticket.points_awarded }} points</strong>.</p>
+{% endif %}
+
+<h2>Acceptance criteria</h2>
+{% if ticket.status == "resolved" %}
+<form method="post" class="card">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="close">
+  <p class="hint">Review time. Tick only what you actually achieved.</p>
+  {% for criterion in criteria %}
+    <label class="check">
+      <input type="checkbox" name="met" value="{{ criterion.id }}"> {{ criterion.text }}
+    </label>
+  {% endfor %}
+  <button type="submit">Close ticket</button>
+</form>
+{% else %}
+<ul class="criteria">
+  {% for criterion in criteria %}
+    <li>
+      {% if ticket.status == "closed" %}{% if criterion.is_met %}✅{% else %}❌{% endif %}{% else %}⬜{% endif %}
+      {{ criterion.text }}
+    </li>
+  {% empty %}
+    <li class="hint">No criteria on this ticket.</li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if ticket.status != "closed" %}
+<h2>Actions</h2>
+
+{% if ticket.status == "open" %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="start">
+  <button type="submit">Start working</button>
+</form>
+{% endif %}
+
+{% if ticket.status == "on_hold" %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="resume">
+  <button type="submit">Resume work</button>
+</form>
+{% endif %}
+
+{% if ticket.status == "in_progress" %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="resolve">
+  <button type="submit">Mark as resolved</button>
+</form>
+
+<details class="card">
+  <summary>Put on hold</summary>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="hold">
+    <label>Reason
+      <select name="reason">
+        {% for value, label in hold_reasons %}
+          <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Follow up on
+      <input type="datetime-local" name="follow_up" required>
+    </label>
+    <label>Note
+      <textarea name="text" rows="2" required></textarea>
+    </label>
+    <button type="submit">Pause the clock</button>
+  </form>
+</details>
+
+{% if extensions_left > 0 and ticket.deadline > now %}
+<details class="card">
+  <summary>Request more time ({{ extensions_left }} left)</summary>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="extend">
+    <label>Why is it bigger than expected?
+      <textarea name="text" rows="2" required></textarea>
+    </label>
+    <button type="submit">Extend deadline</button>
+  </form>
+</details>
+{% endif %}
+{% endif %}
+
+<form method="post" class="card">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="note">
+  <label>Add a work note
+    <textarea name="text" rows="2" required></textarea>
+  </label>
+  <button type="submit">Add note</button>
+</form>
+{% endif %}
+
+<h2>Activity</h2>
+<ul class="log">
+  {% for note in notes %}
+    <li class="{% if note.is_system %}system{% endif %}">
+      <small>{{ note.created_at|date:"d M H:i" }}{% if note.is_system %} · system{% endif %}</small>
+      {{ note.text|linebreaksbr }}
+    </li>
+  {% empty %}
+    <li class="system">No activity yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

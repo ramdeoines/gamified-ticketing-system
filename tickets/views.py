@@ -1,10 +1,11 @@
 from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from .forms import CreateTicketForm
 from .models import Ticket
-from .services import stats, workflow
+from .services import sla, stats, workflow
 from .services.workflow import WorkflowError
 
 
@@ -45,3 +46,64 @@ def create(request):
         "tickets/create.html",
         {"form": form, "stats": stats.player_stats()},
     )
+
+
+def _handle_action(request, ticket, action):
+    """Pass a button press to the matching workflow function."""
+    post = request.POST
+
+    if action == "start":
+        workflow.start_ticket(ticket)
+
+    elif action == "note":
+        workflow.add_note(ticket, post.get("text", ""))
+
+    elif action == "hold":
+        follow_up = parse_datetime(post.get("follow_up", ""))
+        if follow_up is None:
+            raise WorkflowError("Enter a valid follow-up date and time.")
+        if timezone.is_naive(follow_up):
+            follow_up = timezone.make_aware(follow_up)
+        workflow.put_on_hold(
+            ticket, post.get("reason", ""), follow_up, post.get("text", "")
+        )
+
+    elif action == "resume":
+        workflow.resume_ticket(ticket)
+
+    elif action == "extend":
+        workflow.extend_deadline(ticket, post.get("text", ""))
+
+    elif action == "resolve":
+        workflow.resolve_ticket(ticket)
+
+    elif action == "close":
+        met_ids = [int(i) for i in post.getlist("met") if i.isdigit()]
+        workflow.close_ticket(ticket, met_ids)
+        messages.success(request, f"Ticket closed! +{ticket.points_awarded} points")
+
+    else:
+        raise WorkflowError("Unknown action.")
+
+
+def ticket_detail(request, pk):
+    ticket = get_object_or_404(Ticket, pk=pk)
+
+    if request.method == "POST":
+        try:
+            _handle_action(request, ticket, request.POST.get("action", ""))
+        except WorkflowError as error:
+            messages.error(request, str(error))
+        return redirect("detail", pk=ticket.pk)
+
+    context = {
+        "ticket": ticket,
+        "criteria": ticket.criteria.all(),
+        "notes": ticket.notes.all(),
+        "hold_reasons": Ticket.HoldReason.choices,
+        "max_extensions": sla.MAX_EXTENSIONS,
+        "extensions_left": sla.MAX_EXTENSIONS - ticket.extension_count,
+        "stats": stats.player_stats(),
+        "now": timezone.now(),
+    }
+    return render(request, "tickets/detail.html", context)

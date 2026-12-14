@@ -12,7 +12,7 @@
   <tbody>
     {% for ticket in active %}
     <tr>
-      <td>{{ ticket.title }}</td>
+      <td><a href="{% url 'detail' ticket.pk %}">{{ ticket.title }}</a></td>
       <td><span class="badge p{{ ticket.priority }}">{{ ticket.get_priority_display }}</span></td>
       <td><span class="badge s-{{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
       <td>
@@ -39,7 +39,7 @@
   <tbody>
     {% for ticket in closed %}
     <tr>
-      <td>{{ ticket.title }}</td>
+      <td><a href="{% url 'detail' ticket.pk %}">{{ ticket.title }}</a></td>
       <td><span class="badge p{{ ticket.priority }}">{{ ticket.get_priority_display }}</span></td>
       <td>+{{ ticket.points_awarded }}</td>
       <td>{{ ticket.closed_at|date:"d M H:i" }}</td>

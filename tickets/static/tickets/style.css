@@ -56,3 +56,33 @@ button {
   background: #7cc4ff; color: #12141a; font-weight: 700;
 }
 .errorlist { color: #ff6b6b; list-style: none; padding: 0; }
+.flash.error { background: #3b1f1f; border-color: #6b2f2f; }
+
+.topbar nav a { color: #e6e8ee; text-decoration: none; }
+.topbar nav a:hover { color: #7cc4ff; }
+td a { color: #e6e8ee; text-decoration: none; font-weight: 600; }
+td a:hover { color: #7cc4ff; }
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.facts small { display: block; color: #8b90a0; margin-bottom: 4px; }
+
+.criteria, .log { list-style: none; padding: 0; }
+.criteria li { padding: 6px 0; }
+.check { display: block; margin: 8px 0; }
+
+.log li { padding: 10px 0; border-bottom: 1px solid #2a2e3a; }
+.log li.system { color: #8b90a0; font-size: 0.9rem; }
+.log small { display: block; color: #8b90a0; }
+
+details.card, form.card { margin: 12px 0; }
+summary { cursor: pointer; font-weight: 600; }
+.card label { display: block; margin: 10px 0 4px; }
+.card input[type=datetime-local] {
+  padding: 8px; border-radius: 6px;
+  border: 1px solid #2a2e3a; background: #12141a; color: #e6e8ee;
+}
