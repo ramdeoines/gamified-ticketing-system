@@ -1,0 +1,12 @@
+{% extends "tickets/base.html" %}
+{% block title %}New ticket{% endblock %}
+
+{% block content %}
+<h1>Raise a ticket</h1>
+<form method="post" class="card">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <p class="hint">Your deadline is set automatically from the priority.</p>
+  <button type="submit">Raise ticket</button>
+</form>
+{% endblock %}

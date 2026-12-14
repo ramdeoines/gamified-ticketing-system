@@ -1,0 +1,53 @@
+{% extends "tickets/base.html" %}
+{% block title %}Queue{% endblock %}
+
+{% block content %}
+<h1>Active tickets</h1>
+
+{% if active %}
+<table>
+  <thead>
+    <tr><th>Ticket</th><th>Priority</th><th>Status</th><th>Deadline</th></tr>
+  </thead>
+  <tbody>
+    {% for ticket in active %}
+    <tr>
+      <td>{{ ticket.title }}</td>
+      <td><span class="badge p{{ ticket.priority }}">{{ ticket.get_priority_display }}</span></td>
+      <td><span class="badge s-{{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
+      <td>
+        {% if ticket.status == "on_hold" %}
+          Paused · follow up {{ ticket.hold_until|date:"d M H:i" }}
+        {% elif ticket.deadline < now %}
+          <span class="overdue">Overdue by {{ ticket.deadline|timesince }}</span>
+        {% else %}
+          {{ ticket.deadline|date:"d M H:i" }} ({{ ticket.deadline|timeuntil }} left)
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No active tickets. <a href="{% url 'create' %}">Raise one.</a></p>
+{% endif %}
+
+<h2>Recently closed</h2>
+{% if closed %}
+<table>
+  <thead><tr><th>Ticket</th><th>Priority</th><th>Points</th><th>Closed</th></tr></thead>
+  <tbody>
+    {% for ticket in closed %}
+    <tr>
+      <td>{{ ticket.title }}</td>
+      <td><span class="badge p{{ ticket.priority }}">{{ ticket.get_priority_display }}</span></td>
+      <td>+{{ ticket.points_awarded }}</td>
+      <td>{{ ticket.closed_at|date:"d M H:i" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Nothing closed yet.</p>
+{% endif %}
+{% endblock %}

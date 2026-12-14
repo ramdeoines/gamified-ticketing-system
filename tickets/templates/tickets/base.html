@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Gamified Ticketing{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'tickets/style.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'queue' %}">🎫 Gamified Ticketing</a>
+    <nav>
+      <a href="{% url 'queue' %}">Queue</a>
+      <a href="{% url 'create' %}">New ticket</a>
+    </nav>
+    <div class="player">
+      <strong>{{ stats.level }}</strong>
+      <span>{{ stats.total }} pts</span>
+      <div class="bar"><div class="fill" style="width: {{ stats.progress }}%"></div></div>
+      {% if stats.next_at %}<small>Next level at {{ stats.next_at }} pts</small>{% endif %}
+    </div>
+  </header>
+
+  <main>
+    {% for message in messages %}
+      <p class="flash">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
